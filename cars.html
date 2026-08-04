@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Buy Used Cars | AutoValue AI</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="nav"><div class="nav-inner">
+<a class="brand" href="index.html"><span class="brand-mark">AV</span>AutoValue AI</a>
+<div class="nav-links"><a href="predict.html">Value my car</a><a href="login.html">Sign in</a><a class="btn btn-primary" href="register.html">Create account</a></div>
+</div></nav>
+
+<main class="container section">
+  <div class="section-title">
+    <div><span class="eyebrow">VERIFIED MARKETPLACE</span><h2 style="margin-top:12px">Find your next car</h2><p class="muted">Browse available vehicles from approved dealerships.</p></div>
+  </div>
+
+  <div class="card" style="margin-bottom:24px">
+    <form id="filterForm" class="form-grid">
+      <div class="form-group"><label>Search model</label><input name="search" placeholder="Swift, Creta, City..."></div>
+      <div class="form-group"><label>City</label><input name="city" placeholder="Ludhiana"></div>
+      <div class="form-group"><label>Maximum price</label><input name="max_price" type="number" placeholder="800000"></div>
+      <div class="form-group" style="justify-content:end"><button class="btn btn-primary">Search cars</button></div>
+    </form>
+  </div>
+
+  <div id="cars" class="car-grid"></div>
+</main>
+
+<script src="js/script.js"></script>
+<script>
+async function loadCars(){
+  const f = new FormData(filterForm);
+  const query = new URLSearchParams();
+
+  for(const [key,value] of f.entries()){
+    if(value) query.set(key,value);
+  }
+
+  try{
+    const data = await api("/cars" + (query.toString() ? `?${query}` : ""));
+
+    cars.innerHTML = data.map(car => `
+      <article class="car-card">
+        <a href="car-details.html?id=${car.id}" class="car-image">
+          ${car.image_url ? `<img src="${safeText(car.image_url)}" alt="${safeText(car.name)}">` : "🚘"}
+        </a>
+        <div class="car-card-body">
+          <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+            <span class="badge badge-active">${safeText(car.status)}</span>
+            <span class="muted" style="font-size:13px">${safeText(car.city)}</span>
+          </div>
+          <h3 style="margin:14px 0 6px">${safeText(car.name)}</h3>
+          <div class="car-meta">
+            <span class="meta-pill">${car.year}</span>
+            <span class="meta-pill">${Number(car.km_driven).toLocaleString("en-IN")} km</span>
+            <span class="meta-pill">${safeText(car.fuel)}</span>
+            <span class="meta-pill">${safeText(car.transmission)}</span>
+          </div>
+          <div class="price">${money(car.listing_price)}</div>
+          <p class="muted" style="margin:7px 0">Recommended value: ${money(car.predicted_price)}</p>
+          <p style="margin:14px 0 0"><b>${safeText(car.dealer_name)}</b><br><span class="muted">Approved dealership</span></p>
+          <div class="card-actions">
+            <a class="btn btn-outline" style="flex:1" href="car-details.html?id=${car.id}">View details</a>
+            <a class="btn btn-primary" style="flex:1" href="car-details.html?id=${car.id}#buy">Buy request</a>
+          </div>
+        </div>
+      </article>
+    `).join("") || `<div class="empty-state" style="grid-column:1/-1"><h3>No matching cars found</h3><p class="muted">Try adjusting your filters.</p></div>`;
+  }catch(error){
+    cars.innerHTML = `<div class="empty-state" style="grid-column:1/-1">${safeText(error.message)}</div>`;
+  }
+}
+
+filterForm.addEventListener("submit", event => {
+  event.preventDefault();
+  loadCars();
+});
+
+loadCars();
+</script>
+</body>
+</html>

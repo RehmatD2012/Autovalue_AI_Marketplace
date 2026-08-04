@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Car Details | AutoValue AI</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="nav"><div class="nav-inner">
+<a class="brand" href="index.html"><span class="brand-mark">AV</span>AutoValue AI</a>
+<div class="nav-links"><a href="cars.html">Back to cars</a><a href="predict.html">Value my car</a><a class="btn btn-primary" href="login.html">Sign in</a></div>
+</div></nav>
+
+<main class="container section">
+  <div id="pageContent"><div class="empty-state">Loading vehicle details...</div></div>
+</main>
+
+<script src="js/script.js"></script>
+<script>
+const listingId = new URLSearchParams(location.search).get("id");
+
+async function loadDetails(){
+  if(!listingId){
+    pageContent.innerHTML = `<div class="empty-state">Vehicle ID is missing.</div>`;
+    return;
+  }
+
+  try{
+    const car = await api(`/cars/${listingId}`);
+    const difference = car.listing_price - car.predicted_price;
+    const differenceText = difference >= 0
+      ? `${money(Math.abs(difference))} above recommended value`
+      : `${money(Math.abs(difference))} below recommended value`;
+
+    pageContent.innerHTML = `
+      <div class="detail-grid">
+        <section>
+          <div class="gallery">
+            ${car.image_url ? `<img src="${safeText(car.image_url)}" alt="${safeText(car.name)}">` : "🚙"}
+          </div>
+
+          <div class="card" style="margin-top:20px">
+            <span class="eyebrow">VEHICLE OVERVIEW</span>
+            <h2 style="font-size:34px;margin:14px 0 6px">${safeText(car.name)}</h2>
+            <p class="muted">${safeText(car.description || "A dealership-listed used vehicle ready for customer enquiry.")}</p>
+
+            <div class="spec-grid">
+              <div class="spec"><small>Year</small><b>${car.year}</b></div>
+              <div class="spec"><small>Kilometers</small><b>${Number(car.km_driven).toLocaleString("en-IN")} km</b></div>
+              <div class="spec"><small>Fuel</small><b>${safeText(car.fuel)}</b></div>
+              <div class="spec"><small>Transmission</small><b>${safeText(car.transmission)}</b></div>
+              <div class="spec"><small>Owner</small><b>${safeText(car.owner)}</b></div>
+              <div class="spec"><small>Mileage</small><b>${car.mileage}</b></div>
+              <div class="spec"><small>Engine</small><b>${car.engine} CC</b></div>
+              <div class="spec"><small>Power</small><b>${car.max_power} BHP</b></div>
+              <div class="spec"><small>Torque</small><b>${car.torque} Nm</b></div>
+              <div class="spec"><small>Seats</small><b>${car.seats}</b></div>
+            </div>
+          </div>
+        </section>
+
+        <aside class="purchase-panel" id="buy">
+          <div class="card">
+            <span class="badge badge-active">${safeText(car.status)}</span>
+            <h1 style="font-size:31px;margin:15px 0 4px">${safeText(car.name)}</h1>
+            <p class="muted">${car.year} · ${safeText(car.city)} · ${safeText(car.condition)}</p>
+            <div class="price-large">${money(car.listing_price)}</div>
+            <p class="muted">AI-recommended value: <b>${money(car.predicted_price)}</b></p>
+            <div class="notice">${differenceText}</div>
+
+            <hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
+            <h3>${safeText(car.dealer_name)}</h3>
+            <p class="muted">Approved Dealer · ${safeText(car.dealer_city || car.city)}</p>
+
+            <div class="trust-row">
+              <div class="trust-item"><b>Verified</b><br><small class="muted">Dealer</small></div>
+              <div class="trust-item"><b>Clear</b><br><small class="muted">Pricing</small></div>
+              <div class="trust-item"><b>Direct</b><br><small class="muted">Contact</small></div>
+            </div>
+
+            <form id="buyForm" style="margin-top:22px">
+              <div class="form-group"><label>Phone number</label><input name="phone" placeholder="9876543210" required></div>
+              <div class="form-group"><label>Message to Dealer</label><textarea name="message" placeholder="I am interested in this car. Please contact me."></textarea></div>
+              <button class="btn btn-primary" style="width:100%">Request to buy</button>
+            </form>
+            <div id="msg" class="hidden"></div>
+            <p class="muted" style="font-size:12px;margin-top:14px">This sends an enquiry to the Dealer. No payment is collected online.</p>
+          </div>
+        </aside>
+      </div>
+    `;
+
+    buyForm.addEventListener("submit", submitPurchaseRequest);
+  }catch(error){
+    pageContent.innerHTML = `<div class="empty-state">${safeText(error.message)}</div>`;
+  }
+}
+
+async function submitPurchaseRequest(event){
+  event.preventDefault();
+
+  const current = user();
+
+  if(!token() || !current){
+    localStorage.setItem("av_return_to", location.href);
+    location.href = "login.html";
+    return;
+  }
+
+  if(current.role !== "Customer"){
+    message(msg, "Only Customer accounts can send a purchase request.", true);
+    return;
+  }
+
+  const formData = new FormData(buyForm);
+
+  try{
+    const response = await api(`/cars/${listingId}/purchase-requests`, {
+      method:"POST",
+      body:JSON.stringify({
+        phone:formData.get("phone").trim(),
+        message:formData.get("message").trim() || null
+      })
+    });
+
+    message(msg, response.message);
+    buyForm.reset();
+  }catch(error){
+    message(msg, error.message, true);
+  }
+}
+
+loadDetails();
+</script>
+</body>
+</html>

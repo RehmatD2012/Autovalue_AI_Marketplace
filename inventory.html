@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dealer Inventory | AutoValue AI</title><link rel="stylesheet" href="css/style.css"></head><body>
+<nav class="nav"><div class="nav-inner"><a class="brand" href="dealer.html"><span class="brand-mark">AV</span>Dealer Workspace</a><button class="btn btn-outline" onclick="logout()">Sign out</button></div></nav>
+<main class="container section"><div class="section-title"><div><h2>Inventory</h2><p class="muted">Manage cars currently listed by your dealership.</p></div><a class="btn btn-primary" href="add-listing.html">Add car</a></div><div class="table-wrap"><table><thead><tr><th>Vehicle</th><th>Recommended</th><th>Listing price</th><th>Status</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div></main>
+<script src="js/script.js"></script><script>
+requireLogin("Dealer");
+async function load(){try{const data=await api("/dealer/listings");rows.innerHTML=data.map(r=>`<tr><td><b>${r.name}</b><br><span class="muted">${r.year} · ${r.city}</span></td><td>${money(r.predicted_price)}</td><td>${money(r.listing_price)}</td><td><span class="badge ${r.status==="Sold"?"badge-sold":"badge-active"}">${r.status}</span></td><td><button class="btn btn-outline" onclick="setStatus(${r.id},'${r.status==="Sold"?"Available":"Sold"}')">${r.status==="Sold"?"Relist":"Mark sold"}</button> <button class="btn btn-danger" onclick="removeItem(${r.id})">Delete</button></td></tr>`).join("")||`<tr><td colspan="5">No cars in inventory.</td></tr>`}catch(e){rows.innerHTML=`<tr><td colspan="5">${e.message}</td></tr>`}}
+async function setStatus(id,status){await api(`/dealer/listings/${id}`,{method:"PUT",body:JSON.stringify({status})});load()}
+async function removeItem(id){if(confirm("Delete this listing?")){await api(`/dealer/listings/${id}`,{method:"DELETE"});load()}}
+load();
+</script></body></html>

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dealer Workspace | AutoValue AI</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="nav"><div class="nav-inner">
+<a class="brand" href="dealer.html"><span class="brand-mark">AV</span>Dealer Workspace</a>
+<div class="nav-links"><a href="cars.html">View marketplace</a><button class="btn btn-outline" onclick="logout()">Sign out</button></div>
+</div></nav>
+
+<div class="dashboard-layout">
+  <aside class="sidebar">
+    <a class="active" href="dealer.html">Dealer overview</a>
+    <a href="add-listing.html">Add car for sale</a>
+    <a href="inventory.html">Manage inventory</a>
+    <a href="purchase-requests.html">Buyer enquiries</a>
+    <a href="predict.html">Quick valuation</a>
+    <a href="history.html">Valuation history</a>
+  </aside>
+
+  <main class="main">
+    <div class="section-title">
+      <div><span class="eyebrow">DEALERSHIP COMMAND CENTRE</span><h2 id="welcome" style="margin-top:12px">Dealer workspace</h2><p class="muted">Publish inventory, manage enquiries, and close sales from one place.</p></div>
+      <a class="btn btn-primary" href="add-listing.html">Add vehicle</a>
+    </div>
+
+    <div class="stats">
+      <div class="card"><span class="muted">Total listings</span><div class="stat-value" id="total">0</div></div>
+      <div class="card"><span class="muted">Available</span><div class="stat-value" id="available">0</div></div>
+      <div class="card"><span class="muted">Sold</span><div class="stat-value" id="sold">0</div></div>
+      <div class="card"><span class="muted">Inventory value</span><div class="stat-value" id="value">₹0</div></div>
+    </div>
+
+    <section class="section">
+      <div class="kpis">
+        <div class="card"><span class="eyebrow">INVENTORY</span><h3 style="margin-top:14px">Publish another vehicle</h3><p class="muted">Get a recommended price and choose the final marketplace amount.</p><a class="btn btn-primary" href="add-listing.html">Add car for sale</a></div>
+        <div class="card"><span class="eyebrow">LEADS</span><h3 style="margin-top:14px">Review buyer enquiries</h3><p class="muted">Contact interested Customers and update each request.</p><a class="btn btn-outline" href="purchase-requests.html">Open enquiries</a></div>
+        <div class="card"><span class="eyebrow">STOCK</span><h3 style="margin-top:14px">Manage availability</h3><p class="muted">Mark inventory as Available, Reserved, or Sold.</p><a class="btn btn-outline" href="inventory.html">Manage inventory</a></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="js/script.js"></script>
+<script>
+const current = requireLogin("Dealer");
+if(current) welcome.textContent = `Welcome, ${current.name}`;
+
+(async()=>{
+  try{
+    const data = await api("/dealer/summary");
+    total.textContent = data.total_listings;
+    available.textContent = data.available;
+    sold.textContent = data.sold;
+    value.textContent = money(data.inventory_value);
+  }catch(error){
+    console.error(error);
+  }
+})();
+</script>
+</body>
+</html>

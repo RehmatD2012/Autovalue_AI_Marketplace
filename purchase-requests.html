@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Buyer Enquiries | AutoValue AI</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="nav"><div class="nav-inner">
+<a class="brand" href="dealer.html"><span class="brand-mark">AV</span>Dealer Workspace</a>
+<div class="nav-links"><a href="inventory.html">Inventory</a><button class="btn btn-outline" onclick="logout()">Sign out</button></div>
+</div></nav>
+
+<main class="container section">
+  <div class="section-title">
+    <div><span class="eyebrow">CUSTOMER LEADS</span><h2 style="margin-top:12px">Buyer enquiries</h2><p class="muted">Contact interested Customers and update their request status.</p></div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Vehicle</th><th>Customer</th><th>Contact</th><th>Message</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</main>
+
+<script src="js/script.js"></script>
+<script>
+requireLogin("Dealer");
+
+function requestBadge(status){
+  if(status === "Pending") return "badge-pending";
+  if(status === "Accepted") return "badge-active";
+  if(status === "Contacted") return "badge-reserved";
+  return "badge-sold";
+}
+
+async function loadRequests(){
+  try{
+    const data = await api("/dealer/purchase-requests");
+
+    rows.innerHTML = data.map(item => `
+      <tr>
+        <td><b>${safeText(item.car_name)}</b><br><span class="muted">${item.year} · ${money(item.listing_price)}</span></td>
+        <td><b>${safeText(item.customer_name)}</b><br><span class="muted">${safeText(item.customer_email)}</span></td>
+        <td>${safeText(item.phone)}</td>
+        <td>${safeText(item.message || "Interested in this vehicle")}</td>
+        <td><span class="badge ${requestBadge(item.status)}">${safeText(item.status)}</span></td>
+        <td>
+          ${!["Rejected","Cancelled"].includes(item.status) ? `
+            <button class="btn btn-outline btn-small" onclick="updateRequest(${item.request_id},'Contacted')">Contacted</button>
+            <button class="btn btn-primary btn-small" onclick="updateRequest(${item.request_id},'Accepted')">Accept</button>
+            <button class="btn btn-danger btn-small" onclick="updateRequest(${item.request_id},'Rejected')">Reject</button>
+          ` : ""}
+        </td>
+      </tr>
+    `).join("") || `<tr><td colspan="6"><div class="empty-state"><h3>No buyer enquiries yet</h3><p class="muted">New purchase requests will appear here.</p></div></td></tr>`;
+  }catch(error){
+    rows.innerHTML = `<tr><td colspan="6">${safeText(error.message)}</td></tr>`;
+  }
+}
+
+async function updateRequest(id,status){
+  try{
+    await api(`/dealer/purchase-requests/${id}`,{
+      method:"PUT",
+      body:JSON.stringify({status})
+    });
+    loadRequests();
+  }catch(error){
+    alert(error.message);
+  }
+}
+
+loadRequests();
+</script>
+</body>
+</html>

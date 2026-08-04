@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Buy Requests | AutoValue AI</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="nav"><div class="nav-inner">
+<a class="brand" href="dashboard.html"><span class="brand-mark">AV</span>AutoValue AI</a>
+<div class="nav-links"><a href="cars.html">Browse cars</a><button class="btn btn-outline" onclick="logout()">Sign out</button></div>
+</div></nav>
+
+<main class="container section">
+  <div class="section-title">
+    <div><span class="eyebrow">PURCHASE JOURNEY</span><h2 style="margin-top:12px">My buy requests</h2><p class="muted">Track your enquiries sent to approved Dealers.</p></div>
+    <a class="btn btn-primary" href="cars.html">Find another car</a>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Car</th><th>Price</th><th>City</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</main>
+
+<script src="js/script.js"></script>
+<script>
+requireLogin("Customer");
+
+function requestBadge(status){
+  if(status === "Pending") return "badge-pending";
+  if(status === "Accepted") return "badge-active";
+  if(status === "Contacted") return "badge-reserved";
+  return "badge-sold";
+}
+
+async function loadRequests(){
+  try{
+    const data = await api("/customer/purchase-requests");
+
+    rows.innerHTML = data.map(item => `
+      <tr>
+        <td><b>${safeText(item.car_name)}</b><br><span class="muted">${item.year}</span></td>
+        <td>${money(item.listing_price)}</td>
+        <td>${safeText(item.city)}</td>
+        <td><span class="badge ${requestBadge(item.status)}">${safeText(item.status)}</span></td>
+        <td>
+          <a class="btn btn-outline btn-small" href="car-details.html?id=${item.listing_id}">View car</a>
+          ${["Pending","Contacted"].includes(item.status)
+            ? `<button class="btn btn-danger btn-small" onclick="cancelRequest(${item.request_id})">Cancel</button>`
+            : ""}
+        </td>
+      </tr>
+    `).join("") || `<tr><td colspan="5"><div class="empty-state"><h3>No buy requests yet</h3><p class="muted">Browse the marketplace and request a car that interests you.</p></div></td></tr>`;
+  }catch(error){
+    rows.innerHTML = `<tr><td colspan="5">${safeText(error.message)}</td></tr>`;
+  }
+}
+
+async function cancelRequest(id){
+  if(!confirm("Cancel this purchase request?")) return;
+
+  try{
+    await api(`/customer/purchase-requests/${id}/cancel`, {method:"PUT"});
+    loadRequests();
+  }catch(error){
+    alert(error.message);
+  }
+}
+
+loadRequests();
+</script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Customer Dashboard | AutoValue AI</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="nav"><div class="nav-inner">
+<a class="brand" href="index.html"><span class="brand-mark">AV</span>AutoValue AI</a>
+<div class="nav-links"><a href="cars.html">Buy a car</a><button class="btn btn-outline" onclick="logout()">Sign out</button></div>
+</div></nav>
+
+<div class="dashboard-layout">
+  <aside class="sidebar">
+    <a class="active" href="dashboard.html">Overview</a>
+    <a href="cars.html">Browse cars</a>
+    <a href="my-purchases.html">My buy requests</a>
+    <a href="predict.html">Value my car</a>
+    <a href="history.html">Valuation history</a>
+  </aside>
+
+  <main class="main">
+    <div class="section-title">
+      <div><span class="eyebrow">CUSTOMER WORKSPACE</span><h2 id="welcome" style="margin-top:12px">Welcome</h2><p class="muted">Discover cars, request to buy, and keep track of your valuations.</p></div>
+      <a class="btn btn-primary" href="cars.html">Explore cars</a>
+    </div>
+
+    <div class="stats">
+      <div class="card"><span class="muted">Account</span><div class="stat-value">Active</div></div>
+      <div class="card"><span class="muted">Marketplace</span><div class="stat-value">Live</div></div>
+      <div class="card"><span class="muted">Buy requests</span><div class="stat-value" id="requestCount">0</div></div>
+      <div class="card"><span class="muted">Valuation</span><div class="stat-value">Ready</div></div>
+    </div>
+
+    <section class="section">
+      <div class="kpis">
+        <div class="card"><span class="eyebrow">BUY</span><h3 style="margin-top:14px">Find a verified used car</h3><p class="muted">Compare Dealer pricing with the recommended market value.</p><a class="btn btn-primary" href="cars.html">Browse marketplace</a></div>
+        <div class="card"><span class="eyebrow">TRACK</span><h3 style="margin-top:14px">Manage your requests</h3><p class="muted">See whether the Dealer has contacted, accepted, or rejected your enquiry.</p><a class="btn btn-outline" href="my-purchases.html">View buy requests</a></div>
+        <div class="card"><span class="eyebrow">VALUE</span><h3 style="margin-top:14px">Estimate your current car</h3><p class="muted">Use the same valuation engine used for marketplace recommendations.</p><a class="btn btn-outline" href="predict.html">Start valuation</a></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="js/script.js"></script>
+<script>
+const current = requireLogin("Customer");
+if(current) welcome.textContent = `Welcome, ${current.name}`;
+
+(async()=>{
+  try{
+    const requests = await api("/customer/purchase-requests");
+    requestCount.textContent = requests.length;
+  }catch(error){
+    console.error(error);
+  }
+})();
+</script>
+</body>
+</html>
